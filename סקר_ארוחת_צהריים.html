@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>סקר ארוחת צהריים</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .survey-card {
+      background: white;
+      border-radius: 20px;
+      padding: 40px;
+      max-width: 600px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+
+    .survey-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .survey-header .emoji {
+      font-size: 48px;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 26px;
+      color: #333;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #888;
+      font-size: 15px;
+    }
+
+    .divider {
+      height: 3px;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      border-radius: 2px;
+      margin: 25px 0;
+    }
+
+    .question-label {
+      font-size: 16px;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 18px;
+    }
+
+    .options-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .option-item {
+      display: flex;
+      align-items: center;
+      padding: 14px 18px;
+      border: 2px solid #e8e8e8;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+
+    .option-item:hover {
+      border-color: #667eea;
+      background: #f5f3ff;
+      transform: translateX(-3px);
+    }
+
+    .option-item input[type="radio"] {
+      display: none;
+    }
+
+    .option-item input[type="radio"]:checked + .option-content {
+      color: #5a4fcf;
+      font-weight: 600;
+    }
+
+    .option-item:has(input:checked) {
+      border-color: #667eea;
+      background: #f0eeff;
+    }
+
+    .option-emoji {
+      font-size: 24px;
+      margin-left: 14px;
+      flex-shrink: 0;
+    }
+
+    .option-content {
+      flex: 1;
+    }
+
+    .option-name {
+      font-size: 15px;
+      color: #333;
+      font-weight: 500;
+    }
+
+    .option-desc {
+      font-size: 12px;
+      color: #999;
+      margin-top: 2px;
+    }
+
+    .radio-circle {
+      width: 20px;
+      height: 20px;
+      border: 2px solid #ccc;
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-right: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .option-item:has(input:checked) .radio-circle {
+      border-color: #667eea;
+      background: #667eea;
+    }
+
+    .option-item:has(input:checked) .radio-circle::after {
+      content: '✓';
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .name-section {
+      margin-bottom: 25px;
+    }
+
+    .name-section label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 8px;
+    }
+
+    .name-section input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e8e8e8;
+      border-radius: 10px;
+      font-size: 15px;
+      font-family: inherit;
+      direction: rtl;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+
+    .name-section input:focus {
+      border-color: #667eea;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 25px;
+      transition: opacity 0.2s, transform 0.1s;
+      font-family: inherit;
+    }
+
+    .submit-btn:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .submit-btn:active {
+      transform: translateY(0);
+    }
+
+    .result-screen {
+      display: none;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .result-screen .big-emoji {
+      font-size: 64px;
+      display: block;
+      margin-bottom: 16px;
+      animation: bounce 0.6s ease;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-15px); }
+    }
+
+    .result-screen h2 {
+      font-size: 22px;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .result-screen p {
+      font-size: 16px;
+      color: #666;
+      line-height: 1.6;
+    }
+
+    .result-choice {
+      display: inline-block;
+      margin-top: 15px;
+      padding: 10px 24px;
+      background: #f0eeff;
+      border: 2px solid #667eea;
+      border-radius: 50px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #5a4fcf;
+    }
+
+    .vote-again-btn {
+      margin-top: 20px;
+      padding: 12px 30px;
+      background: transparent;
+      border: 2px solid #667eea;
+      border-radius: 50px;
+      color: #667eea;
+      font-size: 15px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .vote-again-btn:hover {
+      background: #667eea;
+      color: white;
+    }
+
+    .counter-badge {
+      display: inline-block;
+      background: #667eea;
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    #other-text {
+      margin-top: 6px;
+      width: 100%;
+      padding: 8px 12px;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      direction: rtl;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    #other-text:focus {
+      border-color: #667eea;
+    }
+
+    /* Results page */
+    #results-page {
+      display: none;
+    }
+
+    .results-header {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .results-header .emoji {
+      font-size: 40px;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .results-header h2 {
+      font-size: 22px;
+      color: #333;
+      margin-bottom: 5px;
+    }
+
+    .results-total {
+      font-size: 14px;
+      color: #888;
+    }
+
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 25px;
+    }
+
+    .bar-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bar-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: #444;
+      font-weight: 500;
+    }
+
+    .bar-track {
+      background: #f0f0f0;
+      border-radius: 6px;
+      height: 22px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      border-radius: 6px;
+      transition: width 0.6s ease;
+      min-width: 0;
+    }
+
+    .results-back-btn {
+      width: 100%;
+      padding: 13px;
+      background: transparent;
+      border: 2px solid #667eea;
+      border-radius: 12px;
+      color: #667eea;
+      font-size: 15px;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .results-back-btn:hover {
+      background: #667eea;
+      color: white;
+    }
+
+    .show-results-link {
+      display: block;
+      text-align: center;
+      margin-top: 14px;
+      font-size: 13px;
+      color: #aaa;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .show-results-link:hover {
+      color: #667eea;
+    }
+  </style>
+</head>
+<body>
+  <div class="survey-card">
+
+    <div id="survey-form">
+      <div class="survey-header">
+        <span class="emoji">🍽️</span>
+        <h1>מה אוכלים היום?</h1>
+        <p class="subtitle">בחרו עד 3 מנות מועדפות לארוחת צהריים</p>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="name-section">
+        <label for="name-input">השם שלך:</label>
+        <input type="text" id="name-input" placeholder="הכנס את שמך..." />
+      </div>
+
+      <p class="question-label">🗳️ בחר עד 3 מנות לצהריים:</p>
+
+      <div class="options-grid" id="options-list">
+
+        <label class="option-item">
+          <input type="checkbox" name="lunch" value="המבורגר">
+          <div class="option-content">
+            <div class="option-name">🍔 המבורגר</div>
+            <div class="option-desc">קציצת בשר עסיסית עם תוספות ולחמנייה</div>
+          </div>
+          <div class="radio-circle"></div>
+        </label>
+
+        <label class="option-item">
+          <input type="checkbox" name="lunch" value="שניצל דג">
+          <div class="option-content">
+            <div class="option-name">🐟 שניצל דג</div>
+            <div class="option-desc">פילה דג בציפוי פירורי לחם קריספי</div>
+          </div>
+          <div class="radio-circle"></div>
+        </label>
+
+        <label class="option-item">
+          <input type="checkbox" name="lunch" value="ספגטי בולונז">
+          <div class="option-content">
+            <div class="option-name">🍝 ספגטי בולונז</div>
+            <div class="option-desc">ספגטי ברוטב בשר עגבניות איטלקי</div>
+          </div>
+          <div class="radio-circle"></div>
+        </label>
+
+        <label class="option-item">
+          <input type="checkbox" name="lunch" value="עוף בתנור">
+          <div class="option-content">
+            <div class="option-name">🍗 עוף בתנור</div>
+            <div class="option-desc">חלקי עוף צלויים בתבלינים עם ירקות</div>
+          </div>
+          <div class="radio-circle"></div>
+        </label>
+
+        <label class="option-item">
+          <input type="checkbox" name="lunch" value="שניצל">
+          <div class="option-content">
+            <div class="option-name">🍖 שניצל</div>
+            <div class="option-desc">שניצל עוף קריספי מטוגן</div>
+          </div>
+          <div class="radio-circle"></div>
+        </label>
+
+        <label class="option-item">
+          <input type="checkbox" name="lunch" value="סלט עוף בתיבול אסיאתי">
+          <div class="option-content">
+            <div class="option-name">🥗 סלט עוף בתיבול אסיאתי</div>
+            <div class="option-desc">פרוסות עוף צלוי על ירקות בטריאקי וסומסום</div>
+          </div>
+          <div class="radio-circle"></div>
+        </label>
+
+        <label class="option-item">
+          <input type="checkbox" name="lunch" value="מרק עוף">
+          <div class="option-content">
+            <div class="option-name">🍜 מרק עוף</div>
+            <div class="option-desc">מרק עוף ביתי חם עם ירקות ואטריות</div>
+          </div>
+          <div class="radio-circle"></div>
+        </label>
+
+        <label class="option-item">
+          <input type="checkbox" name="lunch" value="מרק בשר">
+          <div class="option-content">
+            <div class="option-name">🍲 מרק בשר</div>
+            <div class="option-desc">מרק בשר עשיר עם ירקות שורש ועצמות</div>
+          </div>
+          <div class="radio-circle"></div>
+        </label>
+
+        <label class="option-item">
+          <input type="checkbox" name="lunch" value="נקניקיות עם פירה">
+          <div class="option-content">
+            <div class="option-name">🌭 נקניקיות עם פירה</div>
+            <div class="option-desc">נקניקיות מטוגנות עם פירה חמאה וחלבי</div>
+          </div>
+          <div class="radio-circle"></div>
+        </label>
+
+        <label class="option-item" id="other-option-item">
+          <input type="checkbox" name="lunch" value="אחר" id="radio-other">
+          <div class="option-content">
+            <div class="option-name">✏️ אחר</div>
+            <input type="text" id="other-text" placeholder="רשום מנה אחרת..." onclick="event.stopPropagation(); document.getElementById('radio-other').checked = true; document.dispatchEvent(new Event('change'));" />
+          </div>
+          <div class="radio-circle"></div>
+        </label>
+
+      </div>
+
+      <button class="submit-btn" onclick="submitVote()">שלח תשובה ✅</button>
+      <span class="show-results-link" onclick="showResults()">הצג תוצאות</span>
+    </div>
+
+    <!-- Results page -->
+    <div id="results-page">
+      <div class="results-header">
+        <span class="emoji">📊</span>
+        <h2>תוצאות הסקר</h2>
+        <p class="results-total" id="results-total-msg">טרם התקבלו הצבעות</p>
+      </div>
+      <div class="divider"></div>
+      <div class="bar-list" id="bar-list"></div>
+      <button class="results-back-btn" onclick="backFromResults()">← חזרה לסקר</button>
+    </div>
+
+    <div id="result-screen" class="result-screen">
+      <span class="big-emoji">🎉</span>
+      <h2 id="result-title">תודה, <span id="result-name"></span>!</h2>
+      <p>הצבעתך נרשמה בהצלחה</p>
+      <div class="result-choice" id="result-choice"></div>
+      <br><br>
+      <p id="vote-count-msg" style="color: #888; font-size: 14px;"></p>
+      <br>
+      <button class="vote-again-btn" onclick="resetForm()">הצבע שוב</button>
+    </div>
+
+  </div>
+
+  <script>
+    const DISHES = [
+      'המבורגר', 'שניצל דג', 'ספגטי בולונז', 'עוף בתנור',
+      'שניצל', 'סלט עוף בתיבול אסיאתי', 'מרק עוף', 'מרק בשר', 'נקניקיות עם פירה'
+    ];
+
+    const voteStorage = {};
+    DISHES.forEach(d => { voteStorage[d] = 0; });
+
+    // limit to 3 checkboxes
+    document.addEventListener('change', function(e) {
+      if (e.target.name !== 'lunch') return;
+      const checked = document.querySelectorAll('input[name="lunch"]:checked');
+      if (checked.length > 3) {
+        e.target.checked = false;
+        alert('ניתן לבחור עד 3 מנות בלבד!');
+      }
+    });
+
+    function submitVote() {
+      const name = document.getElementById('name-input').value.trim();
+      const checkedBoxes = document.querySelectorAll('input[name="lunch"]:checked');
+
+      if (!name) {
+        alert('אנא הכנס את שמך!');
+        document.getElementById('name-input').focus();
+        return;
+      }
+
+      if (checkedBoxes.length === 0) {
+        alert('אנא בחר לפחות מנה אחת לפני שליחה!');
+        return;
+      }
+
+      const choices = [];
+      for (const box of checkedBoxes) {
+        if (box.value === 'אחר') {
+          const otherText = document.getElementById('other-text').value.trim();
+          if (!otherText) {
+            alert('אנא מלא את שם המנה בשדה "אחר"!');
+            document.getElementById('other-text').focus();
+            return;
+          }
+          choices.push(otherText);
+        } else {
+          choices.push(box.value);
+        }
+      }
+
+      // count votes
+      choices.forEach(c => { voteStorage[c] = (voteStorage[c] || 0) + 1; });
+      const total = Object.values(voteStorage).reduce((a, b) => a + b, 0);
+
+      // show result screen
+      document.getElementById('survey-form').style.display = 'none';
+      document.getElementById('result-screen').style.display = 'block';
+
+      document.getElementById('result-name').textContent = name;
+      document.getElementById('result-choice').textContent = choices.join(' | ');
+      document.getElementById('vote-count-msg').textContent =
+        `סה"כ הצבעות עד כה: ${total}`;
+    }
+
+    function resetForm() {
+      document.getElementById('survey-form').style.display = 'block';
+      document.getElementById('result-screen').style.display = 'none';
+      document.getElementById('name-input').value = '';
+      document.getElementById('other-text').value = '';
+      document.querySelectorAll('input[name="lunch"]:checked')
+        .forEach(cb => cb.checked = false);
+    }
+
+    function showResults() {
+      document.getElementById('survey-form').style.display = 'none';
+      document.getElementById('result-screen').style.display = 'none';
+      document.getElementById('results-page').style.display = 'block';
+      renderBars();
+    }
+
+    function backFromResults() {
+      document.getElementById('results-page').style.display = 'none';
+      document.getElementById('survey-form').style.display = 'block';
+    }
+
+    function renderBars() {
+      const total = Object.values(voteStorage).reduce((a, b) => a + b, 0);
+      const msg = total === 0 ? 'טרם התקבלו הצבעות' : `סה"כ ${total} הצבעות`;
+      document.getElementById('results-total-msg').textContent = msg;
+
+      const allEntries = Object.entries(voteStorage).sort((a, b) => b[1] - a[1]);
+      const maxVal = Math.max(...allEntries.map(([, v]) => v), 1);
+
+      const container = document.getElementById('bar-list');
+      container.innerHTML = '';
+
+      allEntries.forEach(([name, count]) => {
+        const pct = Math.round((count / maxVal) * 100);
+        const item = document.createElement('div');
+        item.className = 'bar-item';
+        item.innerHTML = `
+          <div class="bar-label-row">
+            <span>${name}</span>
+            <span>${count} הצבעות</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width: ${pct}%"></div>
+          </div>`;
+        container.appendChild(item);
+      });
+    }
+  </script>
+</body>
+</html>
