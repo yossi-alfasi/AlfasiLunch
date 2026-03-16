@@ -386,6 +386,32 @@
     .show-results-link:hover {
       color: #667eea;
     }
+
+    .voter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      gap: 10px;
+    }
+
+    .voter-row:nth-child(odd) {
+      background: #f8f7ff;
+    }
+
+    .voter-name {
+      font-weight: 600;
+      color: #444;
+      min-width: 80px;
+    }
+
+    .voter-choices {
+      color: #666;
+      text-align: left;
+      flex: 1;
+    }
   </style>
 </head>
 <body>
@@ -514,7 +540,13 @@
       </div>
       <div class="divider"></div>
       <div class="bar-list" id="bar-list"></div>
-      <button class="results-back-btn" onclick="backFromResults()">← חזרה לסקר</button>
+      <div class="divider" style="margin: 20px 0;"></div>
+      <h3 style="font-size:15px; color:#555; margin-bottom:12px;">👤 פירוט לפי מציע</h3>
+      <div id="voters-list"></div>
+      <div style="margin-top:20px; display:flex; gap:10px;">
+        <button class="results-back-btn" onclick="backFromResults()">← חזרה לסקר</button>
+        <button class="results-back-btn" style="border-color:#e55; color:#e55;" onclick="clearResults()">מחק הכל 🗑️</button>
+      </div>
     </div>
 
     <div id="result-screen" class="result-screen">
@@ -536,8 +568,18 @@
       'שניצל', 'סלט עוף בתיבול אסיאתי', 'מרק עוף', 'מרק בשר', 'נקניקיות עם פירה'
     ];
 
-    const voteStorage = {};
-    DISHES.forEach(d => { voteStorage[d] = 0; });
+    const LS_COUNTS = 'lunchVoteCounts';
+    const LS_LOG    = 'lunchVoteLog';
+
+    // load persisted data
+    let voteStorage = JSON.parse(localStorage.getItem(LS_COUNTS) || '{}');
+    let votesLog    = JSON.parse(localStorage.getItem(LS_LOG)    || '[]');
+    DISHES.forEach(d => { if (!(d in voteStorage)) voteStorage[d] = 0; });
+
+    function persist() {
+      localStorage.setItem(LS_COUNTS, JSON.stringify(voteStorage));
+      localStorage.setItem(LS_LOG,    JSON.stringify(votesLog));
+    }
 
     // limit to 3 checkboxes
     document.addEventListener('change', function(e) {
@@ -579,14 +621,14 @@
         }
       }
 
-      // count votes
+      // save vote
       choices.forEach(c => { voteStorage[c] = (voteStorage[c] || 0) + 1; });
-      const total = Object.values(voteStorage).reduce((a, b) => a + b, 0);
+      votesLog.push({ name, choices });
+      persist();
 
-      // show result screen
+      const total = votesLog.length;
       document.getElementById('survey-form').style.display = 'none';
       document.getElementById('result-screen').style.display = 'block';
-
       document.getElementById('result-name').textContent = name;
       document.getElementById('result-choice').textContent = choices.join(' | ');
       document.getElementById('vote-count-msg').textContent =
@@ -614,31 +656,51 @@
       document.getElementById('survey-form').style.display = 'block';
     }
 
-    function renderBars() {
-      const total = Object.values(voteStorage).reduce((a, b) => a + b, 0);
-      const msg = total === 0 ? 'טרם התקבלו הצבעות' : `סה"כ ${total} הצבעות`;
-      document.getElementById('results-total-msg').textContent = msg;
+    function clearResults() {
+      if (!confirm('למחוק את כל התוצאות? פעולה זו אינה הפיכה.')) return;
+      DISHES.forEach(d => { voteStorage[d] = 0; });
+      votesLog = [];
+      persist();
+      renderBars();
+    }
 
+    function renderBars() {
+      const total = votesLog.length;
+      document.getElementById('results-total-msg').textContent =
+        total === 0 ? 'טרם התקבלו הצבעות' : `סה"כ ${total} הצבעות`;
+
+      // bar chart
       const allEntries = Object.entries(voteStorage).sort((a, b) => b[1] - a[1]);
       const maxVal = Math.max(...allEntries.map(([, v]) => v), 1);
-
-      const container = document.getElementById('bar-list');
-      container.innerHTML = '';
-
-      allEntries.forEach(([name, count]) => {
+      const barContainer = document.getElementById('bar-list');
+      barContainer.innerHTML = '';
+      allEntries.forEach(([dish, count]) => {
         const pct = Math.round((count / maxVal) * 100);
         const item = document.createElement('div');
         item.className = 'bar-item';
         item.innerHTML = `
           <div class="bar-label-row">
-            <span>${name}</span>
+            <span>${dish}</span>
             <span>${count} הצבעות</span>
           </div>
           <div class="bar-track">
             <div class="bar-fill" style="width: ${pct}%"></div>
           </div>`;
-        container.appendChild(item);
+        barContainer.appendChild(item);
       });
+
+      // voters list sorted by name
+      const votersContainer = document.getElementById('voters-list');
+      if (votesLog.length === 0) {
+        votersContainer.innerHTML = '<p style="color:#bbb; font-size:13px; text-align:center;">אין מצביעים עדיין</p>';
+        return;
+      }
+      const sorted = [...votesLog].sort((a, b) => a.name.localeCompare(b.name, 'he'));
+      votersContainer.innerHTML = sorted.map(v => `
+        <div class="voter-row">
+          <span class="voter-name">${v.name}</span>
+          <span class="voter-choices">${v.choices.join(' · ')}</span>
+        </div>`).join('');
     }
   </script>
 </body>
